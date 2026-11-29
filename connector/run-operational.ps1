@@ -62,7 +62,15 @@ function Test-ComponentFreshToday([string]$FileName) {
 
 function Invoke-OpenLeads {
   Write-RunLog "Open Leads sync started."
-  $code = Invoke-ConnectorScript 'sync.js'
+  $code = 1
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    $code = Invoke-ConnectorScript 'sync.js'
+    if ($code -eq 0) { break }
+    if ($attempt -lt 3) {
+      Write-RunLog "Open Leads attempt $attempt failed with exit code $code; retrying in 3 minutes."
+      Start-Sleep -Seconds 180
+    }
+  }
   if ($code -ne 0) {
     throw "Open Leads sync failed with exit code $code."
   }
