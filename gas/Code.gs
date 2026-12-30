@@ -238,7 +238,7 @@ function relayCall_(url, secret, body) {
 
 function fetchDashboardRpcViaRelay_(url, secret, method, args) {
   const allowed = [
-    'getDetailPage',
+    'getAmlCases', 'getDetailPage',
     'getDashboardBootstrap', 'getDashboardInitialPayload', 'getPeriodInitialPayload',
     'getTeamFilteredSummary', 'getTeamFilterOptions', 'getOpenFilteredSummary',
     'getOpenFilterOptions', 'getOpenLeadDetails', 'getOpenNearDeadlineDetails',
@@ -619,3 +619,5 @@ function gasInvoke(action, args) {
     default: throw new Error('Unknown GAS action: ' + action);
   }
 }
+
+function getAmlCases(filters,offset){return fetchDashboardRpc_('getAmlCases',[filters||{},offset||0]);}

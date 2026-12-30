@@ -1,3 +1,4 @@
+import {getAmlCases} from '../../../lib/aml-cases';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMeta, getTeamSummary, getTeamFilterOptions, getOpenFilterOptions, getOpenSummary, getOpenNearDeadlineDetails, getOpenExportRows } from '../../../lib/dashboard';
 import { getFilteredPeriodSummary, getActivityDetails, getPeriodKpiDetails, getDimensionDetails, getRepeatedCallDetails, getAdvisorTrend, getPeriodCampaignOptions, getLeadStatusKpiDetails, getPeriodExportChunk } from '../../../lib/period';
@@ -108,6 +109,7 @@ const handlers:Record<string,(args:any[])=>Promise<any>>={
  getOpenFilterOptions: async ()=>getOpenFilterOptions(),
  getOpenLeadDetails: async ([field,value,filters])=>getOpenLeadDetails(field,value,filters||{}),
  getOpenNearDeadlineDetails: async ([leadType,owner,filters])=>getOpenNearDeadlineDetails(leadType,owner||'',filters||{}),
+ getAmlCases: async ([filters,offset])=>getAmlCases(filters||{},offset||0),
  getFilteredPeriodSummary: async ([period,filters])=>getFilteredPeriodSummary(period,filters||{}),
  getPeriodCampaignOptions: async ([period])=>getPeriodCampaignOptions(period),
  getActivityDetails: async ([period,type,user,filters])=>getActivityDetails(period,type,user,filters||{}),

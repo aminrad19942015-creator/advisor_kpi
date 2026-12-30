@@ -24,7 +24,8 @@ const ReportEngine=(()=>{
   const byPerson=name=>selected(name,filters.advisor)&&(!hasTeam||membership(people.get(name)));
   const campaigns=list(filters.campaign),linked=new Set(data.leads.filter(r=>campaigns.includes(r[2])&&r[1]).map(r=>r[1]));
   const inCampaign=(r,source)=>!campaigns.length||source==='ticket'||(source==='lead'?campaigns.includes(r[2]):linked.has(r[1]));
-  const select=(rows,source,person=true)=>rows.filter(r=>(source!=='ticket'||people.has(r[0]))&&(!person||byPerson(r[0]))&&inCampaign(r,source));
+  const typeLinks=new Set(data.leads.filter(r=>selected(trim(r[9])||'بدون مقدار',filters.leadType)&&r[1]).map(r=>r[1]));
+  const select=(rows,source,person=true)=>rows.filter(r=>(!list(filters.leadType).length||(source==='lead'?selected(trim(r[9])||'بدون مقدار',filters.leadType):source==='ticket'?false:typeLinks.has(r[1])))&&(source!=='ticket'||people.has(r[0]))&&(!person||byPerson(r[0]))&&inCampaign(r,source));
   const L=select(data.leads,'lead'),O=select(data.opps,'opp'),C=select(data.calls,'call'),T=select(data.tickets,'ticket');
   const days=[...new Set([...L.map(r=>r[7]),...O.map(r=>r[4]),...C.map(r=>r[4]),...T.map(r=>r[3])].filter(Boolean))].sort(),dayCount=Math.max(1,days.length);
   const advisorMap=new Map(),ensure=raw=>{
@@ -52,6 +53,7 @@ const ReportEngine=(()=>{
    for(const r of tickets)if(r[3]&&predicate(r[0]))touch(r[3]).tickets++;
    return [...m.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(r=>({...r,total:total(r)}));
   }
+  const attendanceTotal=advisors.reduce((n,a)=>n+Math.max(1,a.attendanceDays),0);
   const BL=select(data.leads,'lead',false),BO=select(data.opps,'opp',false),BC=select(data.calls,'call',false),BT=select(data.tickets,'ticket',false);
   const known=name=>people.has(name),roleGroup=p=>p?.role==='راهنما'?'guide':p?.role==='مشاور'?'advisor':['مشاور ارشد','سرتیم'].includes(p?.role)?'senior':null;
   const roleCounts={guide:0,advisor:0,senior:0},roleTrend={};for(const p of members){const g=roleGroup(p);if(g)roleCounts[g]++;}
@@ -60,7 +62,7 @@ const ReportEngine=(()=>{
   const handled=L.length,closed=handled,ta=L.filter(r=>talked(r[3])).length,noStatusCount=L.filter(r=>trim(r[3])==='عدم تعیین وضعیت در زمان مقرر').length,noResponseCount=L.filter(r=>noResponse(r[3])).length;
   const oppLead=O.filter(r=>r[2]==='LEAD').length,opp=O.filter(r=>r[2]==='OPP').length,am=C.filter(r=>aml(r[2])).length,calls=C.length-am,t8=C.filter(r=>String(r[3]||'').toUpperCase()==='T8').length,tickets=T.length;
   const memberCount=members.filter(membership).length,closeDays=L.map(r=>r[8]).filter(x=>x!==null&&x!==undefined),closeAvg=closeDays.length?closeDays.reduce((n,x)=>n+Number(x),0)/closeDays.length:null;
-  return {period:data.period,days,dayCount,unitAdvisorCount:members.length,roleTrend,roleCounts,kpis:{total:ta+opp+am+t8+tickets,handled,closed,talked:ta,noStatusCount,noStatusRate:handled?noStatusCount/handled*100:0,noResponseCount,noResponseRate:handled?noResponseCount/handled*100:0,oppLead,opp,calls,aml:am,t8,tickets,closeAvg,uniqueCalls:callPairs.size,repeatCalls:[...callPairs.values()].reduce((n,x)=>n+x-1,0),memberCount,callAvg:calls/dayCount,amlAvg:am/dayCount,closedAvg:closed/dayCount,talkedAvg:ta/dayCount,callAvgPerPerson:memberCount?calls/dayCount/memberCount:0,amlAvgPerPerson:memberCount?am/dayCount/memberCount:0,closedAvgPerPerson:memberCount?closed/dayCount/memberCount:0,talkedAvgPerPerson:memberCount?ta/dayCount/memberCount:0},advisors,dimensions:{leadState:dim(L,3),rank:dim(L,4),leadSource:dim(L,5),campaign:dim(L,2),oppKind:dim(O,2),oppStatus:dim(O,3),callSubject:dim(C,2),leadTicketTopic:dim(L,6),ticketState:dim(T,1),ticketSubject:dim(T,2)},trend:trend(L,O,C,T),teamTrend:trend(L,O,C,T,known),unitTrend:trend(BL,BO,BC,BT,known)};
+  return {period:data.period,days,dayCount,unitAdvisorCount:members.length,roleTrend,roleCounts,kpis:{total:ta+opp+am+t8+tickets,handled,closed,talked:ta,noStatusCount,noStatusRate:handled?noStatusCount/handled*100:0,noResponseCount,noResponseRate:handled?noResponseCount/handled*100:0,oppLead,opp,calls,aml:am,t8,tickets,closeAvg,uniqueCalls:callPairs.size,repeatCalls:[...callPairs.values()].reduce((n,x)=>n+x-1,0),memberCount,attendanceTotal,callAvg:attendanceTotal?calls/attendanceTotal:0,amlAvg:am/dayCount,closedAvg:attendanceTotal?closed/attendanceTotal:0,talkedAvg:attendanceTotal?ta/attendanceTotal:0,callAvgPerPerson:memberCount?calls/dayCount/memberCount:0,amlAvgPerPerson:memberCount?am/dayCount/memberCount:0,closedAvgPerPerson:memberCount?closed/dayCount/memberCount:0,talkedAvgPerPerson:memberCount?ta/dayCount/memberCount:0},advisors,dimensions:{leadState:dim(L,3),rank:dim(L,4),leadSource:dim(L,5),campaign:dim(L,2),oppKind:dim(O,2),oppStatus:dim(O,3),callSubject:dim(C,2),leadTicketTopic:dim(L,6),ticketState:dim(T,1),ticketSubject:dim(T,2)},trend:trend(L,O,C,T),teamTrend:trend(L,O,C,T,known),unitTrend:trend(BL,BO,BC,BT,known)};
  }
  function team(rows,filters={}){
   const matching=rows.filter(p=>Object.entries({teamLead:'teamLead',seniorLead:'seniorLead',team:'team',gender:'gender',role:'role',businessUnit:'businessUnit'}).every(([k,col])=>selected(p[col],filters[k]))&&(!filters.search||String(p.name||'').includes(String(filters.search))));
@@ -72,7 +74,7 @@ const ReportEngine=(()=>{
   const roles=['role','seniorLead','team','personUnit'],memberCols={role:'role',seniorLead:'seniorLead',team:'team',personUnit:'businessUnit'};
   const hasMember=roles.some(k=>list(filters[k]).length);
   const matches=r=>{
-   if(!selected(r[0],filters.advisor)||!selected(r[1],filters.leadType)||!selected(r[2],filters.customerRank)||!selected(r[3],filters.campaign)||!selected(r[4],filters.source)||!selected(r[5],filters.lastStatus))return false;
+   if(!selected(r[0],filters.advisor)||!selected(trim(r[1])||'بدون مقدار',filters.leadType)||!selected(r[2],filters.customerRank)||!selected(r[3],filters.campaign)||!selected(r[4],filters.source)||!selected(r[5],filters.lastStatus))return false;
    const p=people.get(r[0]);if(hasMember&&(!p||!roles.every(k=>selected(p[memberCols[k]],filters[k]))))return false;
    const reasons=list(filters.nextCallReason);if(reasons.length&&!reasons.some(v=>v==='بدون تسک'?trim(r[6])==='':r[6]===v))return false;
    const age=r[7],ranges={'0-3':[0,3],'4-7':[4,7],'8-14':[8,14],'15-30':[15,30],'31+':[31,Infinity]},range=ranges[filters.age];

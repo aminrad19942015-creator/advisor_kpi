@@ -4,7 +4,7 @@ const {makeEnvelope} = require('./google-relay-protocol');
 const {gzipSync}=require('node:zlib');
 
 const ALLOWED_METHODS = new Set([
-  'getDetailPage',
+  'getAmlCases', 'getDetailPage',
   'getDashboardBootstrap', 'getDashboardInitialPayload', 'getPeriodInitialPayload',
   'getTeamFilteredSummary', 'getTeamFilterOptions', 'getOpenFilteredSummary',
   'getOpenFilterOptions', 'getOpenLeadDetails', 'getOpenNearDeadlineDetails',

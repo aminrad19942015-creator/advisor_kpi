@@ -454,7 +454,7 @@ function periodFiltersHtml(period){
     <div class="field"><label>سرتیم</label><select id="${period}FSenior"></select></div>
     <div class="field"><label>تیم</label><select id="${period}FTeam"></select></div>
     <div class="field"><label>رده</label><select id="${period}FRole"></select></div>
-    <div class="field"><label>کمپین</label><select id="${period}FCampaign"></select></div>
+    <div class="field"><label>نوع سرنخ</label><select id="${period}FLeadType"></select></div><div class="field"><label>کمپین</label><select id="${period}FCampaign"></select></div>
     <button class="clear" id="${period}FClear">پاک کردن</button>
   </div>`;
 }
@@ -521,6 +521,7 @@ function bindPeriodFilters(period){
   simpleMulti(period+'FSenior',o.seniorLead,f.seniorLead,v=>{f.seniorLead=v;debouncedApplyPeriod(period)});
   simpleMulti(period+'FTeam',o.team,f.team,v=>{f.team=v;debouncedApplyPeriod(period)});
   simpleMulti(period+'FRole',o.role,f.role,v=>{f.role=v;debouncedApplyPeriod(period)});
+  simpleMulti(period+'FLeadType',['حقیقی','حقوقی','بدون مقدار'],f.leadType||[],v=>{f.leadType=v;debouncedApplyPeriod(period)});
   simpleMulti(period+'FCampaign',(filterOptions.periodCampaign||{})[period]||[],f.campaign,v=>{f.campaign=v;debouncedApplyPeriod(period)});
   setTimeout(()=>{$(period+'FClear').onclick=()=>{filterState[period]={advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]};applyPeriodFilters(period)}},0);
 }
@@ -666,7 +667,7 @@ function activityCards(k,period){
    ${click('aml','پولشویی',`<div class="kpi-label">پولشویی</div><div class="kpi-value">${fa(k.aml||0)}</div><div class="kpi-sub">تماس‌های فرم شناسایی و بروزرسانی مشخصات</div>`)}
   ${click('t8','تماس ورودی T8',`<div class="kpi-label">تماس ورودی T8</div><div class="kpi-value">${fa(k.t8)}</div><div class="kpi-sub">زیرمجموعه تماس‌ها</div>`)}
   ${click('tickets','تیکت',`<div class="kpi-label">تیکت</div><div class="kpi-value">${fa(k.tickets)}</div><div class="kpi-sub">رسیدگی‌شده</div>`)}
-  ${period==='daily'?'':`<div class="kpi accent-kpi"><div class="kpi-label">سرانه تماس روزانه واحد</div><div class="kpi-value">${fa(Number(k.callAvg||0).toFixed(2))}</div><div class="kpi-sub">سرانه هر نفر: ${fa(Number(k.callAvgPerPerson||0).toFixed(2))} — بر مبنای ${fa(k.memberCount||0)} نفر</div></div><div class="kpi accent-kpi"><div class="kpi-label">سرانه لید بسته در روز</div><div class="kpi-value">${fa(Number(k.closedAvg||0).toFixed(2))}</div><div class="kpi-sub">سرانه هر نفر: ${fa(Number(k.closedAvgPerPerson||0).toFixed(2))} — بر مبنای ${fa(k.memberCount||0)} نفر</div></div><div class="kpi accent-kpi"><div class="kpi-label">سرانه لید صحبت‌شده در روز</div><div class="kpi-value">${fa(Number(k.talkedAvg||0).toFixed(2))}</div><div class="kpi-sub">سرانه هر نفر: ${fa(Number(k.talkedAvgPerPerson||0).toFixed(2))} — بر مبنای ${fa(k.memberCount||0)} نفر</div></div>`}
+  ${period==='daily'?'':`<div class="kpi accent-kpi"><div class="kpi-label">سرانه تماس در روز حضور</div><div class="kpi-value">${fa(Number(k.callAvg||0).toFixed(2))}</div><div class="kpi-sub">بر مبنای ${fa(k.attendanceTotal||0)} نفرروز حضور</div></div><div class="kpi accent-kpi"><div class="kpi-label">سرانه لید بسته در روز</div><div class="kpi-value">${fa(Number(k.closedAvg||0).toFixed(2))}</div><div class="kpi-sub">بر مبنای ${fa(k.attendanceTotal||0)} نفرروز حضور</div></div><div class="kpi accent-kpi"><div class="kpi-label">سرانه لید صحبت‌شده در روز</div><div class="kpi-value">${fa(Number(k.talkedAvg||0).toFixed(2))}</div><div class="kpi-sub">بر مبنای ${fa(k.attendanceTotal||0)} نفرروز حضور</div></div>`}
  </div>`;
 }
 
@@ -991,6 +992,7 @@ function loadInitialPeriod(period){
   .getPeriodInitialPayload(period,requestedFilters);
 }
 function switchPage(id){
+ if(id==='amlPage')loadAmlPage();
  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));
  document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
  if(interactiveClient.revision&&id==='teamPage')applyTeamFilters();

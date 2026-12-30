@@ -80,7 +80,9 @@ function Invoke-OpenLeads {
 function Invoke-ActivityRecovery {
   param([switch]$ForceAll)
 
+  $amlCode = Invoke-ConnectorScript 'aml-sync.js'
   $componentFailures = @()
+  if ($amlCode -ne 0) { $componentFailures += "AML cases" }
   $ranAny = $false
 
   $leadOppFresh = Test-ComponentFreshToday "last-lead-opp-sync.json"

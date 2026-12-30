@@ -11,7 +11,7 @@ export async function getReportFacts(period:string){
  const day=(column:string)=>`CASE WHEN NULLIF(${column},'') IS NOT NULL THEN ((${column})::timestamptz AT TIME ZONE 'Asia/Tehran')::date::text END`;
  const [members,leads,opps,calls,tickets]=await Promise.all([
   tursoSelect('SELECT name,team_lead AS "teamLead",senior_lead AS "seniorLead",team,role FROM team_members'),
-  tursoSelect(`SELECT owner,lead_number,campaign,last_status,customer_rank,source,source_ticket_contact_topic,${day('last_modified_date')} AS day,CASE WHEN NULLIF(created_date,'') IS NOT NULL AND NULLIF(last_modified_date,'') IS NOT NULL AND last_modified_date::timestamptz>=created_date::timestamptz THEN EXTRACT(EPOCH FROM(last_modified_date::timestamptz-created_date::timestamptz))/86400.0 END AS close_days FROM ${prefix}_leads`),
+  tursoSelect(`SELECT owner,lead_number,lead_type,campaign,last_status,customer_rank,source,source_ticket_contact_topic,${day('last_modified_date')} AS day,CASE WHEN NULLIF(created_date,'') IS NOT NULL AND NULLIF(last_modified_date,'') IS NOT NULL AND last_modified_date::timestamptz>=created_date::timestamptz THEN EXTRACT(EPOCH FROM(last_modified_date::timestamptz-created_date::timestamptz))/86400.0 END AS close_days FROM ${prefix}_leads`),
   tursoSelect(`SELECT creator,lead_number,registration_type,status,${day('created_date')} AS day FROM ${prefix}_opportunities`),
   tursoSelect(`SELECT "user",lead_number,subject,queue,${day('start_date')} AS day FROM ${prefix}_calls`),
   tursoSelect(`SELECT owner,status_reason,COALESCE(NULLIF(contact_topic,''),NULLIF(main_subject,''),'') AS topic,${day('closed_at')} AS day FROM ${prefix}_tickets WHERE owner IN (SELECT name FROM team_members)`)
@@ -19,7 +19,7 @@ export async function getReportFacts(period:string){
  const refs=new Map<string,number>();
  const ref=(value:any)=>{const key=String(value??'');if(!key)return 0;if(!refs.has(key))refs.set(key,refs.size+1);return refs.get(key);};
  return {schema:1,period,members,
-  leads:leads.map((r:any)=>[r.owner,ref(r.lead_number),r.campaign,r.last_status,r.customer_rank,r.source,r.source_ticket_contact_topic,r.day,r.close_days===null?null:Number(r.close_days)]),
+  leads:leads.map((r:any)=>[r.owner,ref(r.lead_number),r.campaign,r.last_status,r.customer_rank,r.source,r.source_ticket_contact_topic,r.day,r.close_days===null?null:Number(r.close_days),r.lead_type]),
   opps:opps.map((r:any)=>[r.creator,ref(r.lead_number),r.registration_type,r.status,r.day]),
   calls:calls.map((r:any)=>[r.user,ref(r.lead_number),r.subject,r.queue,r.day]),
   tickets:tickets.map((r:any)=>[r.owner,r.status_reason,r.topic,r.day])};

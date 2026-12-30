@@ -16,7 +16,7 @@ function applyOpenFilters(filters:any,args:any[]){
  where+=sqlIn('t.role',norm(filters.role),args);
  where+=sqlIn('t.team',norm(filters.team),args);
  where+=sqlIn('t.business_unit',norm(filters.personUnit),args);
- where+=sqlIn('o.lead_type',norm(filters.leadType),args);
+ where+=sqlIn("COALESCE(NULLIF(TRIM(o.lead_type),''),'بدون مقدار')",norm(filters.leadType),args);
  where+=sqlIn('o.customer_rank',norm(filters.customerRank),args);
  where+=sqlIn('o.campaign',norm(filters.campaign),args);
  where+=sqlIn('o.last_status',norm(filters.lastStatus),args);
