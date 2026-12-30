@@ -1077,7 +1077,7 @@ const connectionMonitor=createReportConnectionMonitor({
     for(const p of ['daily','weekly','monthly','reportMonth'])if(data.periods?.[p])filterOptions.periodCampaign[p]=data.periods[p].campaignOptions||[];
     for(const p of ['daily','weekly','monthly','reportMonth'])periodReadAt[p]=0;
     const active=document.querySelector('.page.active')?.id;
-    if(active==='teamPage')applyTeamFilters();else if(active==='openPage')applyOpenFilters();else if(active?.endsWith('Page'))applyPeriodFilters(active.slice(0,-4));
+    if(active==='teamPage')applyTeamFilters();else if(active==='openPage')applyOpenFilters();else if(active==='amlPage')loadAmlPage();else if(active?.endsWith('Page'))applyPeriodFilters(active.slice(0,-4));
     updateFreshnessBanner(data.meta);
  },
  onError:error=>console.warn('Report reconnect unavailable',error)
