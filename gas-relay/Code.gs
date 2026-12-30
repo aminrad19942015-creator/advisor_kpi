@@ -9,7 +9,7 @@ const RELAY = {
   CACHE_CHUNK_CHARS: 20000,
   MAX_CACHE_CHUNKS: 240,
   METHODS: [
-    'getDetailPage',
+    'getAmlCases', 'getDetailPage',
     'getDashboardBootstrap', 'getDashboardInitialPayload', 'getPeriodInitialPayload',
     'getTeamFilteredSummary', 'getTeamFilterOptions', 'getOpenFilteredSummary',
     'getOpenFilterOptions', 'getOpenLeadDetails', 'getOpenNearDeadlineDetails',
