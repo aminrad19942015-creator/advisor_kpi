@@ -75,3 +75,11 @@ divisors used in the table (at least one per returned advisor). With one advisor
 card and table averages agree. Lead-type filters include an explicit blank category;
 period lead-type filters apply to leads and their linked opportunities/calls, while
 tickets retain their independent scope. The open-lead default includes all types.
+
+The AML landing table groups counts by advisor; it returns no case-level rows in
+`view: summary`. Metric clicks request one advisor plus the selected state, with
+all current filters retained. Global Excel exports include advisor summary and
+cases; detail exports retain the clicked advisor/state. `dateFrom` / `dateTo`
+accept valid Persian-calendar dates in Persian, Arabic or Latin digits. Bounds
+are inclusive Tehran calendar dates on queue-entry time, independently of case
+creation time. Invalid/reversed ranges are rejected before database reads.
