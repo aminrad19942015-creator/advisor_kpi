@@ -83,3 +83,10 @@ cases; detail exports retain the clicked advisor/state. `dateFrom` / `dateTo`
 accept valid Persian-calendar dates in Persian, Arabic or Latin digits. Bounds
 are inclusive Tehran calendar dates on queue-entry time, independently of case
 creation time. Invalid/reversed ranges are rejected before database reads.
+
+AML summary filters now use the same revision-bound, memory-only interactive
+snapshot as the period tabs. The extra AML facts contain grouped case counts by
+owner, queue, state/reason, category and Tehran queue-entry day; they contain no
+case IDs, national IDs, customer titles or descriptions. Case drilldowns and Excel
+case rows still use the server. AML sync metadata and Admin revisions invalidate
+this snapshot, and the shared 90-second heartbeat limit prevents stale local reads.
