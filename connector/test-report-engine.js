@@ -75,3 +75,7 @@ test('AML aggregate filters retain roster, dates, status and weighted case count
 test('AML local summary remains revision-bound, expires, and never serves case details',async()=>{
  const {create}=engine();let now=Date.parse('2026-12-30T12:00:00Z');const client=create({now:()=>now});const aml={members:[],rows:[],lastSync:'stamp'};const payload={team:{rows:[]},meta:{generatedAt:new Date(now).toISOString()},interactive:{revision:'r',encoding:'gzip-base64',body:gzipSync(JSON.stringify({periods:{},open:{},aml})).toString('base64')}};assert.equal(await client.seed(payload),true);assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,true);assert.equal(client.read('getAmlCases',[{view:'detail'},0]).hit,false);now+=90001;assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,false);client.confirm({available:true,revision:'other',checkedAt:now});assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,false);client.confirm({available:true,revision:'r',checkedAt:now});assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,true);
 });
+
+test('published snapshot defaults match the browser open-lead defaults',()=>{
+ const worker=fs.readFileSync(path.join(__dirname,'google-relay-worker.js'),'utf8'),page=fs.readFileSync(path.join(__dirname,'../gas/Scripts.html'),'utf8');const a=/const defaults=(\{[^\n]+\});/.exec(worker),b=/\n\s*open:(\{advisor:[^\n]+\}),/.exec(page);assert.ok(a&&b);const parse=s=>JSON.stringify(vm.runInNewContext('('+s+')'));assert.equal(parse(a[1]),parse(b[1]));
+});

@@ -125,7 +125,8 @@ async function run() {
 }
 
 async function publishSnapshots(){
- const defaults={advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:['حقیقی'],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]};
+ let firstPublish=true;
+ const defaults={advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:[],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]};
  while(!stopping){
   try{
    const headers={'x-dashboard-token':dashboardToken};
@@ -133,12 +134,13 @@ async function publishSnapshots(){
    if(!revision.ok)throw Error(revision.error||'Revision check failed');
    const status=await relay({action:'snapshotHeartbeat',revision:revision.result});
    let needsDetails=!!status.needsDetails;
-   if(status.needsPublish){
+   if(status.needsPublish||firstPublish){
     const data=await postJson(dashboardUrl,{method:'getInteractiveDashboardPayload',args:[defaults]},headers);
     if(!data.ok)throw Error(data.error||'Snapshot preparation failed');
     const latest=await postJson(dashboardUrl,{method:'getDashboardRevision',args:[]},headers);
     if(latest.result===data.result?.interactive?.revision){
      await relay({action:'publishSnapshot',revision:latest.result,args:[defaults],value:data.result});
+     firstPublish=false;
      console.log(JSON.stringify({event:'interactive-snapshot-published',bytes:Buffer.byteLength(JSON.stringify(data.result))}));
      needsDetails=true;
     }
