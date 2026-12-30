@@ -1,6 +1,7 @@
 import {tursoBatch,tursoSelect} from './turso';
 export async function ensureAml(){await tursoBatch([{sql:'CREATE TABLE IF NOT EXISTS aml_cases (case_id TEXT PRIMARY KEY, payload JSONB NOT NULL)'},{sql:'CREATE TABLE IF NOT EXISTS aml_case_stage (batch TEXT, seq INTEGER, rows JSONB, PRIMARY KEY(batch,seq))'}]);}
 export async function amlIngest(body:any){
+ if(body.action==='roster')return {members:await tursoSelect('SELECT name FROM team_members')};
  await ensureAml();
  if(body.action==='start'){return {batchId:crypto.randomUUID()};}
  const batch=String(body.batchId||'');if(!/^[a-f0-9-]{36}$/i.test(batch))throw Error('Invalid batch');
@@ -15,12 +16,12 @@ export async function amlIngest(body:any){
 }
 export async function getAmlCases(filters:any={},offset=0){
  await ensureAml();const args:any[]=[];let where=' WHERE 1=1';
- const columns:any={advisor:'t.name',teamLead:'t.team_lead',seniorLead:'t.senior_lead',team:'t.team',role:'t.role',queue:"a.payload->>'queue'",status:"a.payload->>'status'",reason:"a.payload->>'status_reason'",title:"a.payload->>'title'"};
+ const columns:any={advisor:'t.name',teamLead:'t.team_lead',seniorLead:'t.senior_lead',team:'t.team',role:'t.role',queue:"a.payload->>'queue'",status:"a.payload->>'status'",reason:"a.payload->>'status_reason'",title:"a.payload->>'category'"};
  for(const [key,col] of Object.entries(columns)){const values=Array.isArray(filters[key])?filters[key]:filters[key]?[filters[key]]:[];if(values.length){where+=` AND ${col} IN (${values.map((v:any)=>{args.push(v);return '?'}).join(',')})`;}}
  const from=" FROM aml_cases a INNER JOIN team_members t ON REGEXP_REPLACE(TRANSLATE(TRIM(a.payload->>'owner'),'يك','یک'),'[‌ ]+',' ','g')=REGEXP_REPLACE(TRANSLATE(TRIM(t.name),'يك','یک'),'[‌ ]+',' ','g')";
- const counts=await tursoSelect("SELECT COUNT(*) total,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0') open,COUNT(*) FILTER(WHERE a.payload->>'state_code'='1') closed,COUNT(*) FILTER(WHERE a.payload->>'state_code'='2') canceled,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0' AND REPLACE(a.payload->>'status_reason',' ','')='بررسینشده') unchecked"+from+where,args);
+ const counts=await tursoSelect("SELECT COUNT(*) total,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0') open,COUNT(*) FILTER(WHERE a.payload->>'state_code'='1') closed,COUNT(*) FILTER(WHERE a.payload->>'state_code'='2') canceled,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0' AND REGEXP_REPLACE(a.payload->>'status_reason','[‌[:space:]]+','','g')='بررسینشده') unchecked"+from+where,args);
  const rows=await tursoSelect("SELECT a.payload || jsonb_build_object('owner',t.name,'team_lead',t.team_lead,'senior_lead',t.senior_lead,'team',t.team,'role',t.role) AS data"+from+where+" ORDER BY a.payload->>'entered_queue' DESC,a.case_id LIMIT 500 OFFSET ?",[...args,Math.max(0,Number(offset)||0)]);
  const meta=await tursoSelect("SELECT value FROM dashboard_meta WHERE key='aml_cases_last_sync_at'");
- const options=await tursoSelect("SELECT DISTINCT a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'title' title"+from);
+ const options=await tursoSelect("SELECT DISTINCT a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'category' title"+from);
  return {kpis:counts[0],rows:rows.map(r=>r.data),options,lastSync:meta[0]?.value||''};
 }

@@ -197,7 +197,7 @@ function bindTrendChartHover(root=document){
 
 const filterState={
   team:{search:'',teamLead:[],seniorLead:[],team:[],gender:[],role:[],businessUnit:[]},
-  open:{advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:['حقیقی'],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]},
+  open:{advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:[],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]},
   daily:{advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]},
   weekly:{advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]},
   monthly:{advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]},
@@ -228,7 +228,7 @@ function syncedTeamOptions(current,mapping){
 // No filter should be selected automatically on first load.
 function resetAllFilterState(){
   filterState.team={search:'',teamLead:[],seniorLead:[],team:[],gender:[],role:[],businessUnit:[]};
-  filterState.open={advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:['حقیقی'],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]};
+  filterState.open={advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:[],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]};
   filterState.daily={advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]};
   filterState.weekly={advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]};
   filterState.monthly={advisor:[],teamLead:[],seniorLead:[],team:[],role:[],campaign:[]};
@@ -435,7 +435,7 @@ function openFiltersHtml(){
     </select></div>
    </div>
    <div class="lead-filter-row">
-    <div class="field"><label>نوع سرنخ</label><select id="ofType"></select></div>
+    <div class="field"><label title="بر لیدها و تماس‌ها/فرصت‌های مرتبط اعمال می‌شود؛ تیکت‌ها ارتباط نوع سرنخ ندارند">نوع سرنخ ⓘ</label><select id="ofType"></select></div>
     <div class="field"><label>دلیل تماس بعدی</label><select id="ofReason"></select></div>
     <div class="field"><label>رتبه مشتری</label><select id="ofRank"></select></div>
     <div class="field"><label>کمپین</label><select id="ofCampaign"></select></div>
@@ -454,7 +454,7 @@ function periodFiltersHtml(period){
     <div class="field"><label>سرتیم</label><select id="${period}FSenior"></select></div>
     <div class="field"><label>تیم</label><select id="${period}FTeam"></select></div>
     <div class="field"><label>رده</label><select id="${period}FRole"></select></div>
-    <div class="field"><label>نوع سرنخ</label><select id="${period}FLeadType"></select></div><div class="field"><label>کمپین</label><select id="${period}FCampaign"></select></div>
+    <div class="field"><label title="بر لیدها و تماس‌ها/فرصت‌های مرتبط اعمال می‌شود؛ تیکت‌ها ارتباط نوع سرنخ ندارند">نوع سرنخ ⓘ</label><select id="${period}FLeadType"></select></div><div class="field"><label>کمپین</label><select id="${period}FCampaign"></select></div>
     <button class="clear" id="${period}FClear">پاک کردن</button>
   </div>`;
 }
@@ -1062,7 +1062,7 @@ const connectionMonitor=createReportConnectionMonitor({
  revision:()=>interactiveClient.revision,
  confirm:status=>interactiveClient.confirm(status),
  check:()=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getInteractiveRevision()),
- load:()=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getDashboardInitialPayload({advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:['حقیقی'],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]})),
+ load:()=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getDashboardInitialPayload({advisor:[],seniorLead:[],role:[],team:[],personUnit:[],age:'',leadType:[],nextCallReason:[],customerRank:[],campaign:['Ayar','LeadAdvice'],source:[],lastStatus:[]})),
  accept:async data=>{
     if(!validInitialPayload(data)||!await interactiveClient.seed(data))return;
     initialPayloadInstalled=true;

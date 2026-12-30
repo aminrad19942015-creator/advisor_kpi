@@ -33,7 +33,7 @@ function whereFor(filters:any,source:'lead'|'opp'|'call'|'ticket',period?:string
  // Ticket KPIs, trends, drilldowns and exports share the Admin-defined roster.
  if(source==='ticket')where+=' AND owner IN (SELECT name FROM team_members)';
  const advisors=norm(filters.advisor);if(advisors.length)where+=sqlIn(person,advisors,args);
- const types=norm(filters.leadType);if(types.length){if(source==='lead')where+=sqlIn("COALESCE(NULLIF(TRIM(lead_type),''),'بدون مقدار')",types,args);else if(source==='ticket')where+=' AND FALSE';else{const linked=table(period!,'lead');const marks=types.map(v=>{args.push(v);return '?'}).join(',');where+=` AND lead_number IN (SELECT lead_number FROM ${linked} WHERE COALESCE(NULLIF(TRIM(lead_type),''),'بدون مقدار') IN (${marks}) AND COALESCE(lead_number,'')<>'')`;}}
+ const types=norm(filters.leadType);if(types.length){if(source==='lead')where+=sqlIn("COALESCE(NULLIF(TRIM(lead_type),''),'بدون مقدار')",types,args);else if(source!=='ticket'){const linked=table(period!,'lead');const marks=types.map(v=>{args.push(v);return '?'}).join(',');where+=` AND lead_number IN (SELECT lead_number FROM ${linked} WHERE COALESCE(NULLIF(TRIM(lead_type),''),'بدون مقدار') IN (${marks}) AND COALESCE(lead_number,'')<>'')`;}}
  const campaigns=norm(filters.campaign);
  if(campaigns.length){
   if(source==='lead') where+=sqlIn('campaign',campaigns,args);
