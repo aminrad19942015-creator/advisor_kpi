@@ -1,3 +1,4 @@
+import {jalaliDate} from './jalali-date';
 import {tursoBatch,tursoSelect} from './turso';
 export async function ensureAml(){await tursoBatch([{sql:'CREATE TABLE IF NOT EXISTS aml_cases (case_id TEXT PRIMARY KEY, payload JSONB NOT NULL)'},{sql:'CREATE TABLE IF NOT EXISTS aml_case_stage (batch TEXT, seq INTEGER, rows JSONB, PRIMARY KEY(batch,seq))'}]);}
 export async function amlIngest(body:any){
@@ -16,12 +17,20 @@ export async function amlIngest(body:any){
 }
 export async function getAmlCases(filters:any={},offset=0){
  await ensureAml();const args:any[]=[];let where=' WHERE 1=1';
- const columns:any={advisor:'t.name',teamLead:'t.team_lead',seniorLead:'t.senior_lead',team:'t.team',role:'t.role',queue:"a.payload->>'queue'",status:"a.payload->>'status'",reason:"a.payload->>'status_reason'",title:"a.payload->>'category'"};
+ const columns:any={advisor:'t.name',teamLead:'t.team_lead',seniorLead:'t.senior_lead',team:'t.team',role:'t.role',queue:"a.payload->>'queue'",status:"a.payload->>'status'",reason:"a.payload->>'status_reason'",title:"a.payload->>'category'",detailAdvisor:'t.name'};
  for(const [key,col] of Object.entries(columns)){const values=Array.isArray(filters[key])?filters[key]:filters[key]?[filters[key]]:[];if(values.length){where+=` AND ${col} IN (${values.map((v:any)=>{args.push(v);return '?'}).join(',')})`;}}
+
+ const start=jalaliDate(filters.dateFrom),end=jalaliDate(filters.dateTo);
+ if(start&&end&&start>end)throw Error('تاریخ شروع باید قبل از تاریخ پایان باشد.');
+ const entered="((NULLIF(a.payload->>'entered_queue',''))::timestamptz AT TIME ZONE 'Asia/Tehran')::date";
+ if(start){where+=' AND '+entered+'>=?::date';args.push(start);}if(end){where+=' AND '+entered+'<=?::date';args.push(end);}
+ const metrics:Record<string,string>={total:'TRUE',open:"a.payload->>'state_code'='0'",closed:"a.payload->>'state_code'='1'",unchecked:"a.payload->>'state_code'='0' AND REGEXP_REPLACE(a.payload->>'status_reason','[‌[:space:]]+','','g')='بررسینشده'"};
+ if(filters.metric){if(!metrics[filters.metric])throw Error('شاخص نامعتبر');where+=' AND ('+metrics[filters.metric]+')';}
  const from=" FROM aml_cases a INNER JOIN team_members t ON REGEXP_REPLACE(TRANSLATE(TRIM(a.payload->>'owner'),'يك','یک'),'[‌ ]+',' ','g')=REGEXP_REPLACE(TRANSLATE(TRIM(t.name),'يك','یک'),'[‌ ]+',' ','g')";
  const counts=await tursoSelect("SELECT COUNT(*) total,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0') open,COUNT(*) FILTER(WHERE a.payload->>'state_code'='1') closed,COUNT(*) FILTER(WHERE a.payload->>'state_code'='2') canceled,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0' AND REGEXP_REPLACE(a.payload->>'status_reason','[‌[:space:]]+','','g')='بررسینشده') unchecked"+from+where,args);
- const rows=await tursoSelect("SELECT a.payload || jsonb_build_object('owner',t.name,'team_lead',t.team_lead,'senior_lead',t.senior_lead,'team',t.team,'role',t.role) AS data"+from+where+" ORDER BY a.payload->>'entered_queue' DESC,a.case_id LIMIT 500 OFFSET ?",[...args,Math.max(0,Number(offset)||0)]);
+ const advisors=filters.view==='summary'?await tursoSelect("SELECT t.name,t.team_lead,t.senior_lead,t.team,COUNT(*) total,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0') open,COUNT(*) FILTER(WHERE a.payload->>'state_code'='1') closed,COUNT(*) FILTER(WHERE a.payload->>'state_code'='0' AND REGEXP_REPLACE(a.payload->>'status_reason','[‌[:space:]]+','','g')='بررسینشده') unchecked"+from+where+' GROUP BY t.name,t.team_lead,t.senior_lead,t.team ORDER BY COUNT(*) DESC,t.name',args):[];
+ const rows=filters.view==='summary'?[]:await tursoSelect("SELECT a.payload || jsonb_build_object('owner',t.name,'team_lead',t.team_lead,'senior_lead',t.senior_lead,'team',t.team,'role',t.role) AS data"+from+where+" ORDER BY a.payload->>'entered_queue' DESC,a.case_id LIMIT 500 OFFSET ?",[...args,Math.max(0,Number(offset)||0)]);
  const meta=await tursoSelect("SELECT value FROM dashboard_meta WHERE key='aml_cases_last_sync_at'");
  const options=await tursoSelect("SELECT DISTINCT a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'category' title"+from);
- return {kpis:counts[0],rows:rows.map(r=>r.data),options,lastSync:meta[0]?.value||''};
+ return {advisors,kpis:counts[0],rows:rows.map(r=>r.data),options,lastSync:meta[0]?.value||''};
 }
