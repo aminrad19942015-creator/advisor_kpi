@@ -40,7 +40,7 @@ try {
   $nodeArgs[0] = '"' + $nodeArgs[0] + '"'
   $process = Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList $nodeArgs -WorkingDirectory $connectorDir -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   $process.Handle | Out-Null
-  $process.WaitForExit()
+  if (-not $process.WaitForExit(2700000)) { & taskkill.exe /PID $process.Id /T /F | Out-Null; throw "AML refresh exceeded 45 minutes." }
   foreach ($output in @($stdout,$stderr)) {
     if (Test-Path -LiteralPath $output) { Get-Content -LiteralPath $output -Encoding UTF8 | Add-Content -LiteralPath $logFile -Encoding UTF8 }
   }
