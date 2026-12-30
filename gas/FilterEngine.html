@@ -82,7 +82,7 @@ const ReportEngine=(()=>{
    const opt={queue:r[1],status:r[2],reason:r[3],title:r[4]};options.set(JSON.stringify(opt),opt);
    if(![['advisor',p.name],['detailAdvisor',p.name],['teamLead',p.teamLead],['seniorLead',p.seniorLead],['team',p.team],['role',p.role],['queue',r[1]],['status',r[2]],['reason',r[3]],['title',r[4]]].every(([key,v])=>selected(v,filters[key])))continue;
    if((start&&(!r[6]||r[6]<start))||(end&&(!r[6]||r[6]>end)))continue;
-   const flags={total:true,open:r[5]==='0',closed:r[5]==='1',canceled:r[5]==='2',unchecked:r[5]==='0'&&String(r[3]||'').replace(/[\s\u200c]/g,'')==='بررسینشده'};
+   const flags={total:true,open:r[5]==='0',closed:['1','2'].includes(r[5]),canceled:r[5]==='2',unchecked:r[5]==='0'&&String(r[3]||'').replace(/[\s\u200c]/g,'')==='بررسینشده'};
    if(filters.metric){if(!(filters.metric in flags))throw Error('شاخص نامعتبر');if(!flags[filters.metric])continue;}
    if(!groups.has(p.name))groups.set(p.name,{name:p.name,team_lead:p.teamLead,senior_lead:p.seniorLead,team:p.team,total:0,open:0,closed:0,unchecked:0});
    const a=groups.get(p.name),n=Number(r[7]);for(const k of Object.keys(kpis))if(flags[k]){kpis[k]+=n;if(k in a)a[k]+=n;}

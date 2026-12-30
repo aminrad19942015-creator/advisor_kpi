@@ -69,7 +69,7 @@ test('attendance cards agree with a single advisor and lead type preserves blank
 
 test('AML aggregate filters retain roster, dates, status and weighted case counts',()=>{
  const {api}=engine();const d={members:[{name:'A',teamLead:'L',seniorLead:'S',team:'1',role:'مشاور'},{name:'B',teamLead:'M',team:'2',role:'راهنما'}],lastSync:'stamp',rows:[['A','Q','Active','بررسی نشده','نوع','0','2026-12-30',4],['A','Q','Resolved','حل شده','نوع','1','2026-12-29',2],['B','R','Canceled','لغو','نوع','2',null,3],['outside','Q','Active','بررسی نشده','نوع','0','2026-12-30',90]]};
- const all=api.aml(d,{});assert.equal(all.kpis.total,9);assert.equal(all.kpis.open,4);assert.equal(all.kpis.unchecked,4);assert.equal(all.kpis.closed,2);assert.equal(all.kpis.canceled,3);assert.equal(all.rows.length,0);
+ const all=api.aml(d,{});assert.equal(all.kpis.total,9);assert.equal(all.kpis.open,4);assert.equal(all.kpis.unchecked,4);assert.equal(all.kpis.closed,5);assert.equal(all.kpis.open+all.kpis.closed,all.kpis.total);for(const a of all.advisors)assert.equal(a.open+a.closed,a.total);assert.equal(api.aml(d,{metric:'closed'}).kpis.total,5);assert.equal(all.kpis.canceled,3);assert.equal(all.rows.length,0);
  assert.equal(api.aml(d,{advisor:['A']}).kpis.total,6);assert.equal(api.aml(d,{role:['راهنما']}).kpis.total,3);assert.equal(api.aml(d,{queue:['R']}).kpis.total,3);assert.equal(api.aml(d,{status:['Resolved']}).kpis.total,2);assert.equal(api.aml(d,{dateFrom:'۱۴۰۵/۱۰/۰۹',dateTo:'۱۴۰۵/۱۰/۰۹'}).kpis.total,4);assert.throws(()=>api.aml(d,{dateFrom:'1405/10/10',dateTo:'1405/10/09'}));assert.throws(()=>api.aml(d,{dateFrom:'1404/12/30'}));
 });
 test('AML local summary remains revision-bound, expires, and never serves case details',async()=>{

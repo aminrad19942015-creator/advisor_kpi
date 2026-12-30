@@ -60,8 +60,7 @@ Persian AML phrases, joined to their incident and worker business unit. The conn
 uses the current Admin roster to resolve CRM owner IDs and publishes one record per
 case, retaining the latest matching queue entry. It reads all matching case history,
 not just the last month. Incident creation time, queue entry time, incident state,
-queue state and status reason remain separate fields. Canceled cases are counted
-separately from resolved cases. Read-time roster joins immediately exclude deleted
+queue state and status reason remain separate fields. Closed AML counts include both resolved and canceled cases; open plus closed equals total. Read-time roster joins immediately exclude deleted
 members; added members enter after the next CRM refresh.
 
 Operational Activity recovery invokes `aml-sync.js` under the shared connector mutex,
