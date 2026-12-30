@@ -52,3 +52,26 @@ DASHBOARD_MONTH_REPORT_API_URL explicitly when the updated API runs on a separat
 local reader (this workstation: http://127.0.0.1:3012/api/crm-month-report).
 The report checks endpoint availability before opening CRM. Child stdout/stderr
 are recorded separately in connector/runtime/month-report-current.*.log.
+
+## AML cases and attendance averages
+
+The AML case tab reads queue items whose title contains any of the three configured
+Persian AML phrases, joined to their incident and worker business unit. The connector
+uses the current Admin roster to resolve CRM owner IDs and publishes one record per
+case, retaining the latest matching queue entry. It reads all matching case history,
+not just the last month. Incident creation time, queue entry time, incident state,
+queue state and status reason remain separate fields. Canceled cases are counted
+separately from resolved cases. Read-time roster joins immediately exclude deleted
+members; added members enter after the next CRM refresh.
+
+Operational Activity recovery invokes `aml-sync.js` under the shared connector mutex,
+including the 07:30 Activity run and later Open Leads recovery runs. For a manual run,
+use `connector/run-aml.ps1`. `DASHBOARD_AML_API_URL` overrides the default local
+`http://127.0.0.1:3012/api/crm-aml` endpoint. Case snapshots are staged and atomically
+published only after row-count checks; failed/empty reads preserve the previous data.
+
+The three attendance cards divide filtered totals by the sum of advisor attendance
+divisors used in the table (at least one per returned advisor). With one advisor,
+card and table averages agree. Lead-type filters include an explicit blank category;
+period lead-type filters apply to leads and their linked opportunities/calls, while
+tickets retain their independent scope. The open-lead default includes all types.
