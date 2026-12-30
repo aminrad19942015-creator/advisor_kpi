@@ -40,7 +40,7 @@ export async function getAmlFacts(){
  const [members,rows,meta]=await Promise.all([
   tursoSelect('SELECT name,team_lead AS "teamLead",senior_lead AS "seniorLead",team,role FROM team_members'),
   tursoSelect(`SELECT a.payload->>'owner' owner,a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'category' category,a.payload->>'state_code' state,
-   ((NULLIF(a.payload->>'entered_queue',''))::timestamptz AT TIME ZONE 'Asia/Tehran')::date::text day,COUNT(*) n
+   ((NULLIF(a.payload->>'entered_queue',''))::timestamptz AT TIME ZONE 'Asia/Tehran')::date::text AS "day",COUNT(*) n
    FROM aml_cases a GROUP BY 1,2,3,4,5,6,7`),
   tursoSelect("SELECT value FROM dashboard_meta WHERE key='aml_cases_last_sync_at'")
  ]);
