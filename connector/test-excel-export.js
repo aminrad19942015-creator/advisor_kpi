@@ -40,3 +40,9 @@ test('actual export helpers round-trip six Persian sheets, AML numbers, dates an
  assert.equal(read.Sheets['لیدها'].C2.f,undefined);
  assert.equal(X.utils.sheet_to_json(read.Sheets['تماس ها']).length,10001);
 });
+
+test('AML workbook keeps Persian case columns, national-ID zeros and all filtered rows',()=>{
+ const c=browser(),X=c.XLSX,wb=X.utils.book_new();
+ const rows=Array.from({length:17},(_,i)=>({'شماره کیس':'CASE-'+i,'کد ملی':'0012345678','عنوان':'تکمیل فرم شناسایی مضاعف','علت وضعیت':'بررسی نشده'}));
+ c.appendExportSheet(X,wb,'فعالیت پولشویی',rows);const bytes=X.write(wb,{type:'array',bookType:'xlsx'});const r=X.read(bytes,{type:'array'});const read=X.utils.sheet_to_json(r.Sheets['فعالیت پولشویی']);assert.equal(read.length,17);assert.equal(read[0]['کد ملی'],'0012345678');assert.equal(read[0]['علت وضعیت'],'بررسی نشده');
+});
