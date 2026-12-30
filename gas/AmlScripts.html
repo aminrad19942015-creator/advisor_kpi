@@ -2,7 +2,7 @@
 const amlFilters={};let amlRequest=0,amlDetailRequest=0,amlSummary=null;
 const amlColumns={case_number:'شماره کیس',national_id:'کد ملی',title:'عنوان',entered_queue:'تاریخ ورود صف',created_on:'تاریخ ساخت کیس',queue:'صف',owner:'مشاور',status:'وضعیت کیس',queue_status:'وضعیت صف',status_reason:'علت وضعیت',worked_by:'اقدام‌کننده',business_unit:'واحد تجاری اقدام‌کننده'};
 const amlMetrics={total:'کیس‌های تخصیص‌یافته',open:'کیس‌های باز',closed:'کیس‌های بسته',unchecked:'کیس‌های بررسی‌نشده'};
-function amlRead(offset,filters=amlFilters){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAmlCases(filters,offset));}
+function amlRead(offset,filters=amlFilters){if(filters.view==='summary'){const local=interactiveClient.read('getAmlCases',[filters,offset]);if(local.hit){document.documentElement.dataset.lastReadSource='browser';return Promise.resolve(local.value);}return readRpc.read('getAmlCases',[filters,offset]);}return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAmlCases(filters,offset));}
 function amlDate(v){return v?new Date(v).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'}):'—';}
 function amlAdvisorRows(rows){return rows.map(r=>({'مشاور':r.name,'تیم لید':r.team_lead||'','سرتیم':r.senior_lead||'','تیم':r.team||'',...Object.fromEntries(Object.entries(amlMetrics).map(([k,label])=>[label,Number(r[k]||0)]))}));}
 async function loadAmlPage(){

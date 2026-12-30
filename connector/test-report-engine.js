@@ -66,3 +66,12 @@ test('attendance cards agree with a single advisor and lead type preserves blank
  const empty=api.period(d,{leadType:['بدون مقدار']});assert.equal(empty.kpis.closed,5);assert.equal(empty.kpis.closedAvg,5);
  const legal=api.period(d,{leadType:['حقوقی']});assert.equal(legal.kpis.closed,10);assert.equal(legal.advisors.length,1);
 });
+
+test('AML aggregate filters retain roster, dates, status and weighted case counts',()=>{
+ const {api}=engine();const d={members:[{name:'A',teamLead:'L',seniorLead:'S',team:'1',role:'مشاور'},{name:'B',teamLead:'M',team:'2',role:'راهنما'}],lastSync:'stamp',rows:[['A','Q','Active','بررسی نشده','نوع','0','2026-12-30',4],['A','Q','Resolved','حل شده','نوع','1','2026-12-29',2],['B','R','Canceled','لغو','نوع','2',null,3],['outside','Q','Active','بررسی نشده','نوع','0','2026-12-30',90]]};
+ const all=api.aml(d,{});assert.equal(all.kpis.total,9);assert.equal(all.kpis.open,4);assert.equal(all.kpis.unchecked,4);assert.equal(all.kpis.closed,2);assert.equal(all.kpis.canceled,3);assert.equal(all.rows.length,0);
+ assert.equal(api.aml(d,{advisor:['A']}).kpis.total,6);assert.equal(api.aml(d,{role:['راهنما']}).kpis.total,3);assert.equal(api.aml(d,{queue:['R']}).kpis.total,3);assert.equal(api.aml(d,{status:['Resolved']}).kpis.total,2);assert.equal(api.aml(d,{dateFrom:'۱۴۰۵/۱۰/۰۹',dateTo:'۱۴۰۵/۱۰/۰۹'}).kpis.total,4);assert.throws(()=>api.aml(d,{dateFrom:'1405/10/10',dateTo:'1405/10/09'}));assert.throws(()=>api.aml(d,{dateFrom:'1404/12/30'}));
+});
+test('AML local summary remains revision-bound, expires, and never serves case details',async()=>{
+ const {create}=engine();let now=Date.parse('2026-12-30T12:00:00Z');const client=create({now:()=>now});const aml={members:[],rows:[],lastSync:'stamp'};const payload={team:{rows:[]},meta:{generatedAt:new Date(now).toISOString()},interactive:{revision:'r',encoding:'gzip-base64',body:gzipSync(JSON.stringify({periods:{},open:{},aml})).toString('base64')}};assert.equal(await client.seed(payload),true);assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,true);assert.equal(client.read('getAmlCases',[{view:'detail'},0]).hit,false);now+=90001;assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,false);client.confirm({available:true,revision:'other',checkedAt:now});assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,false);client.confirm({available:true,revision:'r',checkedAt:now});assert.equal(client.read('getAmlCases',[{view:'summary'},0]).hit,true);
+});

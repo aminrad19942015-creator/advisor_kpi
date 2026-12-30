@@ -64,6 +64,32 @@ const ReportEngine=(()=>{
   const memberCount=members.filter(membership).length,closeDays=L.map(r=>r[8]).filter(x=>x!==null&&x!==undefined),closeAvg=closeDays.length?closeDays.reduce((n,x)=>n+Number(x),0)/closeDays.length:null;
   return {period:data.period,days,dayCount,unitAdvisorCount:members.length,roleTrend,roleCounts,kpis:{total:ta+opp+am+t8+tickets,handled,closed,talked:ta,noStatusCount,noStatusRate:handled?noStatusCount/handled*100:0,noResponseCount,noResponseRate:handled?noResponseCount/handled*100:0,oppLead,opp,calls,aml:am,t8,tickets,closeAvg,uniqueCalls:callPairs.size,repeatCalls:[...callPairs.values()].reduce((n,x)=>n+x-1,0),memberCount,attendanceTotal,callAvg:attendanceTotal?calls/attendanceTotal:0,amlAvg:am/dayCount,closedAvg:attendanceTotal?closed/attendanceTotal:0,talkedAvg:attendanceTotal?ta/attendanceTotal:0,callAvgPerPerson:memberCount?calls/dayCount/memberCount:0,amlAvgPerPerson:memberCount?am/dayCount/memberCount:0,closedAvgPerPerson:memberCount?closed/dayCount/memberCount:0,talkedAvgPerPerson:memberCount?ta/dayCount/memberCount:0},advisors,dimensions:{leadState:dim(L,3),rank:dim(L,4),leadSource:dim(L,5),campaign:dim(L,2),oppKind:dim(O,2),oppStatus:dim(O,3),callSubject:dim(C,2),leadTicketTopic:dim(L,6),ticketState:dim(T,1),ticketSubject:dim(T,2)},trend:trend(L,O,C,T),teamTrend:trend(L,O,C,T,known),unitTrend:trend(BL,BO,BC,BT,known)};
  }
+
+ const amlDateCache=new Map();
+ function amlDay(value){
+  const text=String(value??'').trim().replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  if(!text)return null;if(amlDateCache.has(text))return amlDateCache.get(text);
+  const m=/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/.exec(text);if(!m)throw Error('تاریخ شمسی نامعتبر است.');
+  const [y,mo,d]=m.slice(1).map(Number);if(y<1300||y>1600||mo<1||mo>12||d<1||d>31)throw Error('تاریخ شمسی نامعتبر است.');
+  const fmt=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'numeric',day:'numeric'});
+  for(let i=0;i<380;i++){const date=new Date(Date.UTC(y+621,2,15)+i*86400000),p=Object.fromEntries(fmt.formatToParts(date).map(p=>[p.type,p.value]));if(Number(p.year)===y&&Number(p.month)===mo&&Number(p.day)===d){const day=date.toISOString().slice(0,10);amlDateCache.set(text,day);return day;}}
+  throw Error('این روز در تقویم شمسی وجود ندارد.');
+ }
+ function amlSummary(data,filters={}){
+  const start=amlDay(filters.dateFrom),end=amlDay(filters.dateTo);if(start&&end&&start>end)throw Error('تاریخ شروع باید قبل از تاریخ پایان باشد.');
+  const people=new Map(data.members.map(p=>[normalized(p.name),p])),groups=new Map(),options=new Map(),kpis={total:0,open:0,closed:0,canceled:0,unchecked:0};
+  for(const r of data.rows){const p=people.get(normalized(r[0]));if(!p)continue;
+   const opt={queue:r[1],status:r[2],reason:r[3],title:r[4]};options.set(JSON.stringify(opt),opt);
+   if(![['advisor',p.name],['detailAdvisor',p.name],['teamLead',p.teamLead],['seniorLead',p.seniorLead],['team',p.team],['role',p.role],['queue',r[1]],['status',r[2]],['reason',r[3]],['title',r[4]]].every(([key,v])=>selected(v,filters[key])))continue;
+   if((start&&(!r[6]||r[6]<start))||(end&&(!r[6]||r[6]>end)))continue;
+   const flags={total:true,open:r[5]==='0',closed:r[5]==='1',canceled:r[5]==='2',unchecked:r[5]==='0'&&String(r[3]||'').replace(/[\s\u200c]/g,'')==='بررسینشده'};
+   if(filters.metric){if(!(filters.metric in flags))throw Error('شاخص نامعتبر');if(!flags[filters.metric])continue;}
+   if(!groups.has(p.name))groups.set(p.name,{name:p.name,team_lead:p.teamLead,senior_lead:p.seniorLead,team:p.team,total:0,open:0,closed:0,unchecked:0});
+   const a=groups.get(p.name),n=Number(r[7]);for(const k of Object.keys(kpis))if(flags[k]){kpis[k]+=n;if(k in a)a[k]+=n;}
+  }
+  return {advisors:[...groups.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'fa')),kpis,options:[...options.values()],lastSync:data.lastSync,rows:[]};
+ }
+
  function team(rows,filters={}){
   const matching=rows.filter(p=>Object.entries({teamLead:'teamLead',seniorLead:'seniorLead',team:'team',gender:'gender',role:'role',businessUnit:'businessUnit'}).every(([k,col])=>selected(p[col],filters[k]))&&(!filters.search||String(p.name||'').includes(String(filters.search))));
   const counts=key=>dim(matching.map(r=>[r[key]]),0);
@@ -87,7 +113,7 @@ const ReportEngine=(()=>{
   const advisors=[...groups].map(([name,rr])=>{const p=people.get(name);return {name,role:p.role||'',teamLead:p.teamLead||'',seniorLead:p.seniorLead||'',team:p.team||'',count:rr.length,oldest:oldest(rr),nearDeadlineReal:rr.filter(r=>near(r)).length,nearDeadlineLegal:rr.filter(r=>near(r,true)).length};}).sort((a,b)=>b.count-a.count);
   return {kpis:{allTotal:all.length,unassigned:all.length?all.filter(r=>trim(r[8])==='').length:null,total:rows.length,owners:groups.size,oldest:oldest(rows),nearDeadlineReal:rows.length?rows.filter(r=>near(r)).length:null,nearDeadlineLegal:rows.length?rows.filter(r=>near(r,true)).length:null},advisors,dimensions:{businessUnit:dim(rows,8),leadType:dim(rows,1),nextCallReason:dim(rows,6,'بدون تسک'),customerRank:dim(rows,2),campaign:dim(rows,3),source:dim(rows,4),sourceSoftware:dim(rows,9),lastStatus:dim(rows,5)},dataSource:data.sourceStatus.source,sourceStatus:data.sourceStatus};
  }
- return {period,team,open};
+ return {period,team,open,aml:amlSummary};
 })();
 
 function createInteractiveReportClient(options={}){
@@ -105,6 +131,7 @@ function createInteractiveReportClient(options={}){
   get revision(){return revision;},
   read(method,args){
    if(!data||!Number.isFinite(checkedAt)||now()-checkedAt>90000)return {hit:false};
+   if(method==='getAmlCases'&&args[0]?.view==='summary'&&data.aml)return {hit:true,value:ReportEngine.aml(data.aml,args[0])};
    if(method==='getFilteredPeriodSummary'&&data.periods[args[0]])return {hit:true,value:ReportEngine.period(data.periods[args[0]],args[1]||{})};
    if(method==='getTeamFilteredSummary'&&!/[%_\\]/.test(args[0]?.search||''))return {hit:true,value:ReportEngine.team(base.team.rows,args[0]||{})};
    if(method==='getOpenFilteredSummary')return {hit:true,value:ReportEngine.open(data.open,args[0]||{})};

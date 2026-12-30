@@ -34,3 +34,15 @@ export async function getAmlCases(filters:any={},offset=0){
  const options=await tursoSelect("SELECT DISTINCT a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'category' title"+from);
  return {advisors,kpis:counts[0],rows:rows.map(r=>r.data),options,lastSync:meta[0]?.value||''};
 }
+
+// Aggregate facts only: no case identifiers, customer titles, national IDs or descriptions.
+export async function getAmlFacts(){
+ const [members,rows,meta]=await Promise.all([
+  tursoSelect('SELECT name,team_lead AS "teamLead",senior_lead AS "seniorLead",team,role FROM team_members'),
+  tursoSelect(`SELECT a.payload->>'owner' owner,a.payload->>'queue' queue,a.payload->>'status' status,a.payload->>'status_reason' reason,a.payload->>'category' category,a.payload->>'state_code' state,
+   ((NULLIF(a.payload->>'entered_queue',''))::timestamptz AT TIME ZONE 'Asia/Tehran')::date::text day,COUNT(*) n
+   FROM aml_cases a GROUP BY 1,2,3,4,5,6,7`),
+  tursoSelect("SELECT value FROM dashboard_meta WHERE key='aml_cases_last_sync_at'")
+ ]);
+ return {members,lastSync:meta[0]?.value||'',rows:rows.map(r=>[r.owner,r.queue,r.status,r.reason,r.category,r.state,r.day,Number(r.n)])};
+}

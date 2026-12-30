@@ -1,3 +1,4 @@
+import {getAmlFacts} from './aml-cases';
 import {tursoSelect} from './turso';
 import {operationalOpenLeadsSource} from './crm-shadow';
 import {gzipSync} from 'node:zlib';
@@ -36,8 +37,8 @@ export async function getOpenFacts(){
 }
 
 export async function getDashboardRevision(){
- const rows=await tursoSelect("SELECT key,value FROM dashboard_meta WHERE key LIKE 'crm_%' OR key IN ('admin_revision','last_sync_at','data_version') ORDER BY key");
- return createHash('sha256').update('roster-tickets-v1:').update(JSON.stringify(rows)).digest('hex');
+ const rows=await tursoSelect("SELECT key,value FROM dashboard_meta WHERE key LIKE 'crm_%' OR key IN ('aml_cases_last_sync_at','admin_revision','last_sync_at','data_version') ORDER BY key");
+ return createHash('sha256').update('aml-summary-v1:').update(JSON.stringify(rows)).digest('hex');
 }
 
 export async function getInteractiveData(){
@@ -46,7 +47,8 @@ export async function getInteractiveData(){
  // Bound query concurrency to avoid disturbing connector writes.
  for(const period of ['daily','weekly','monthly','reportMonth'])periods[period]=await getReportFacts(period);
  const open=await getOpenFacts();
+ const aml=await getAmlFacts();
  const after=await getDashboardRevision();
  if(before!==after)throw new Error('Data changed while building the interactive snapshot; retry.');
- return {revision:after,encoding:'gzip-base64',body:gzipSync(JSON.stringify({periods,open}),{level:6}).toString('base64')};
+ return {revision:after,encoding:'gzip-base64',body:gzipSync(JSON.stringify({periods,open,aml}),{level:6}).toString('base64')};
 }
