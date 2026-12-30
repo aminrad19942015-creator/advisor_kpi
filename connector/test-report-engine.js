@@ -58,3 +58,11 @@ test('large relay results are compressed losslessly and undefined results termin
  assert.ok(JSON.stringify(body).length<JSON.stringify(value).length/10);
  assert.ok(completionBody('id',undefined).error);
 });
+
+test('attendance cards agree with a single advisor and lead type preserves blanks',()=>{
+ const {api}=engine();const d={schema:1,period:'monthly',members:[{name:'A',role:'مشاور',team:'one'},{name:'B',role:'مشاور',team:'two'}],leads:[],opps:[],calls:[],tickets:[]};
+ for(const [name,day,type,n] of [['A','2026-10-01','حقیقی',5],['A','2026-10-03','',5],['B','2026-10-02','حقوقی',10]])for(let i=0;i<n;i++)d.leads.push([name,d.leads.length+1,'','موفق','','','',day,1,type]);
+ const a=api.period(d,{advisor:['A']});assert.equal(a.kpis.closedAvg,a.advisors[0].leadAvg);assert.equal(a.kpis.closedAvg,5);assert.equal(a.kpis.attendanceTotal,2);
+ const empty=api.period(d,{leadType:['بدون مقدار']});assert.equal(empty.kpis.closed,5);assert.equal(empty.kpis.closedAvg,5);
+ const legal=api.period(d,{leadType:['حقوقی']});assert.equal(legal.kpis.closed,10);assert.equal(legal.advisors.length,1);
+});
