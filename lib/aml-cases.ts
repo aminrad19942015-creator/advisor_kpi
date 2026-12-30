@@ -7,7 +7,7 @@ export async function amlIngest(body:any){
  const batch=String(body.batchId||'');if(!/^[a-f0-9-]{36}$/i.test(batch))throw Error('Invalid batch');
  if(body.action==='chunk'){
   if(!Number.isInteger(body.seq)||body.seq<0||!Array.isArray(body.rows)||body.rows.length>300)throw Error('Invalid chunk');
-  await tursoBatch([{sql:'INSERT INTO aml_case_stage(batch,seq,rows) VALUES(?,?,?::jsonb) ON CONFLICT(batch,seq) DO UPDATE SET rows=excluded.rows',args:[batch,body.seq,JSON.stringify(body.rows)]}]);return {};
+  await tursoBatch([{sql:'INSERT INTO aml_case_stage(batch,seq,rows) VALUES(?,?,?::text::jsonb) ON CONFLICT(batch,seq) DO UPDATE SET rows=excluded.rows',args:[batch,body.seq,JSON.stringify(body.rows)]}]);return {};
  }
  if(body.action!=='finalize')throw Error('Unknown action');
  const q=await tursoSelect('SELECT COALESCE(SUM(jsonb_array_length(rows)),0) n FROM aml_case_stage WHERE batch=?',[batch]);
